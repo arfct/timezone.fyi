@@ -9,14 +9,15 @@ import interMedium from "./fonts/Inter-Medium.subset.ttf";
 import { zoneCoordsOf } from "./lib/coords.js";
 import { resolveEvent } from "./lib/event.js";
 import { buildIcs, summary } from "./lib/ics.js";
+import { labelFonts } from "./lib/label-fonts.js";
 import { parsePath } from "./lib/parse-path.js";
 import { iccpChunk, withChunk } from "./lib/png-p3.js";
 import { canonicalZone, offsetAt } from "./lib/tz.js";
-import { eventCard, homeCard, WIDTH } from "./render/card.js";
+import { eventCard, homeCard, undrawable, WIDTH } from "./render/card.js";
 import { eventPage, homePage } from "./render/page.js";
 
 // Part of every cached image's key. Raise it when the image's design changes.
-const CARD_VERSION = "11";
+const CARD_VERSION = "12";
 
 // The Display P3 chunk every image carries, built once per isolate
 let p3Chunk;
@@ -62,11 +63,11 @@ function cardStamp(event) {
   return "";
 }
 
-async function renderPng(svg, env) {
+async function renderPng(svg, env, extraFonts = []) {
   const started = Date.now();
   const rendered = await env.RENDER.toPng(svg, {
     width: WIDTH,
-    fonts: [new Uint8Array(interMedium), new Uint8Array(interBold)],
+    fonts: [new Uint8Array(interMedium), new Uint8Array(interBold), ...extraFonts],
     defaultFontFamily: "Inter",
   });
   if (!rendered.ok) throw new Error(`og-svg answered ${rendered.status}: ${await rendered.text()}`);
@@ -75,8 +76,17 @@ async function renderPng(svg, env) {
   return { png, ms: Date.now() - started };
 }
 
-// Answers …/card.png from the cache, or renders, caches and answers.
-async function cardResponse(svg, keyUrl, env, ctx, cacheControl) {
+// The event's image, and the fonts its name needs beyond the bundled ones
+async function drawEvent(event) {
+  const missing = undrawable(event.label);
+  const extra = missing.length ? await labelFonts(missing) : undefined;
+  return { svg: eventCard(event, extra), fonts: extra?.fonts, partial: extra?.failed };
+}
+
+// Answers …/card.png from the cache, or renders, caches and answers. `draw`
+// gives { svg, fonts, partial } and runs only on a miss. A partial image lacks
+// characters whose font couldn't be fetched: it's sent, and kept for a minute.
+async function cardResponse(draw, keyUrl, env, ctx, cacheControl) {
   const cache = caches.default;
   const key = new Request(keyUrl);
   const hit = await cache.match(key);
@@ -85,8 +95,12 @@ async function cardResponse(svg, keyUrl, env, ctx, cacheControl) {
     response.headers.set("X-Card-Cache", "hit");
     return response;
   }
-  const { png, ms } = await renderPng(svg, env);
-  const headers = { "Content-Type": "image/png", "Cache-Control": cacheControl };
+  const { svg, fonts, partial } = await draw();
+  const { png, ms } = await renderPng(svg, env, fonts);
+  const headers = {
+    "Content-Type": "image/png",
+    "Cache-Control": partial ? "public, max-age=60" : cacheControl,
+  };
   ctx.waitUntil(cache.put(key, new Response(png, { headers })));
   return new Response(png, {
     headers: { ...headers, "X-Card-Cache": "miss", "Server-Timing": `render;dur=${ms}` },
@@ -130,6 +144,11 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
     const url = new URL(request.url);
+    // www.timezone.fyi has always sent people to timezone.fyi
+    if (url.hostname.startsWith("www.")) {
+      url.hostname = url.hostname.slice(4);
+      return new Response(null, { status: 301, headers: { Location: url.href } });
+    }
     const origin = url.origin;
 
     // Links to the old image endpoint, /og?path=/10am,nyc,lon
@@ -149,7 +168,13 @@ export default {
 
     if (model.kind === "home") {
       if (model.suffix === "png") {
-        return cardResponse(homeCard(), imageKey("home"), env, ctx, `public, max-age=${WEEK}`);
+        return cardResponse(
+          () => ({ svg: homeCard() }),
+          imageKey("home"),
+          env,
+          ctx,
+          `public, max-age=${WEEK}`,
+        );
       }
       if (model.suffix === "ics")
         return new Response("A calendar file needs a time and a time zone: /10am,nyc/event.ics", {
@@ -211,13 +236,19 @@ export default {
       if (stamp && given !== stamp.split("=")[0]) {
         return redirect(`${event.path}${tail}?${stamp}`);
       }
-      const svg = eventCard(event);
       if (model.suffix === "svg") {
+        const { svg } = await drawEvent(event);
         return new Response(svg, {
           headers: { "Content-Type": "image/svg+xml", "Cache-Control": "no-store" },
         });
       }
-      return cardResponse(svg, imageKey(stamp || "pinned"), env, ctx, `public, max-age=${WEEK}`);
+      return cardResponse(
+        () => drawEvent(event),
+        imageKey(stamp || "pinned"),
+        env,
+        ctx,
+        `public, max-age=${WEEK}`,
+      );
     }
 
     const image = `${origin}${event.path}/card.png${stamp ? `?${stamp}` : ""}`;

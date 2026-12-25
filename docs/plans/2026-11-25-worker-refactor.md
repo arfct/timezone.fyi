@@ -278,6 +278,8 @@ B becomes worth revisiting if the two sites start sharing server-side state. Nei
 
 ## 10. Migration from Netlify
 
+Section 17 replaces steps 3 to 5.
+
 Order matters because Netlify builds from `main`, and this branch deletes the Netlify functions.
 
 1. Review the prototype and settle the open decisions.
@@ -572,3 +574,18 @@ Checked in headless Chrome with a harness that copies the renderer: the page at 
 
 Not verified: the pages have not been drawn by Quicksilver itself, in the iOS simulator or on an iPhone, and Chrome is not WebKit.
 
+## 17. Moving timezone.fyi over
+
+Added 25 December 2026. `wrangler.jsonc` has two Workers: the top level is `timezone-fyi-proto` at v2.timezone.fyi, and `production` is `timezone-fyi-production` at timezone.fyi and www.timezone.fyi. Section 10 proposed the name `timezone-fyi`, but a Worker deployed on 4 August 2026 already has it.
+
+**The first production deploy is the switch.** Run outside a terminal (CI, an agent), wrangler replaces the DNS records in the way without asking. In a terminal it asks first.
+
+1. Check that `main` is green and that v2.timezone.fyi is running it.
+2. Note the records to restore. On 25 December 2026 `timezone.fyi` resolved to `75.2.60.5` and `www.timezone.fyi` was a CNAME to `timezone-fyi.netlify.app`.
+3. Run `npm run deploy:production` from `main`.
+4. Check `https://timezone.fyi/`, `/10am,nyc,lon,tok` and its `card.png`, an `event.ics`, `/og?path=/10am,nyc,lon` (a redirect to `card.png`), and that `https://www.timezone.fyi/10am,nyc,lon` answers 301 to the same path on timezone.fyi.
+5. Paste a link into Slack, Discord and Messages. Previews those apps have already cached stay until they fetch again.
+
+**Rolling back:** remove both custom domains from `timezone-fyi-production` in the Cloudflare dashboard and restore the two records. This works while the Netlify site exists, so keep it until the new one has run without a rollback.
+
+What changes for existing links is in section 4. The one to know: an event named exactly a date word, such as `/fri/10am,pst`, becomes that date.

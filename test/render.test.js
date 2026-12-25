@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { clockText, relativeText, skyAt } from "../public/assets/shared.js";
 import { resolveEvent } from "../src/lib/event.js";
 import { parsePath } from "../src/lib/parse-path.js";
-import { eventCard, homeCard, textWidth } from "../src/render/card.js";
+import { eventCard, homeCard, textWidth, undrawable } from "../src/render/card.js";
 import { eventPage, homePage } from "../src/render/page.js";
 import { expect } from "./harness.js";
 
@@ -149,6 +149,20 @@ expect(
 const cjk = eventCard(read("/%E4%BC%9A%E8%AD%B0-sync/2026-12-03/10am,nyc"));
 expect("characters the font lacks are dropped from the label", missingGlyphs(cjk), "");
 expect("…the rest of the label stays", cjk.includes(">Sync<"), true);
+const fetched = { families: ["Noto Sans JP"], widths: { 会: 1, 議: 1 } };
+const japanese = eventCard(read("/%E4%BC%9A%E8%AD%B0/2026-12-03/10am,nyc"), fetched);
+expect("a name with its font fetched is drawn", japanese.includes(">会議</text>"), true);
+expect("…in that font", japanese.includes("font-family=\"Inter, 'Noto Sans JP'\""), true);
+expect("the characters to fetch, each once", undrawable("会議 会 Sync").join(""), "会議");
+const wide = eventCard(
+  read(`/${encodeURIComponent("会".repeat(40))}/2026-12-03/10am,nyc`),
+  fetched,
+);
+expect("a long one is cut to the image", /">会{10,16}…<\/text>/.test(wide), true);
+// The site's name in the corner and the last cell's note
+const eight = eventCard(read("/10am,sf,chi,nyc,lon,par,dxb,tyo,syd"));
+const baselines = [...eight.matchAll(/<text x="[^"]*" y="([\d.]+)"/g)].map((m) => +m[1]);
+expect("8 zones: the name clears the last note", baselines.at(-1) - baselines.at(-2) >= 45, true);
 const tag = eventCard(read("/a%3Cb%26c/2026-12-03/10am,nyc"));
 expect("the label is escaped in the SVG", tag.includes("A&lt;b&amp;c"), true);
 const long = eventCard(read(`/${"very-long-label-".repeat(12)}/2026-12-03/10am,nyc`));
@@ -198,6 +212,23 @@ expect(
   `timezone.fyi: ${TAGLINE}`,
 );
 expect("the tagline is under the name", home.includes(`<p class="lede">${TAGLINE}</p>`), true);
+expect(
+  "the name and tagline sit on the sky, outside the stripes",
+  /<div class="strip"[^>]*>(<i [^>]*><\/i>){24}<\/div>\s*<h1>timezone\.fyi<\/h1>\s*<p class="lede">/.test(
+    home,
+  ),
+  true,
+);
+{
+  const bad = homePage("https://timezone.fyi", "No such zone");
+  expect(
+    "an unreadable link's error is in the card with the link format",
+    /<section class="guide">\s*<p class="error" role="alert">No such zone<\/p>\s*<h2>Link format<\/h2>/.test(
+      bad,
+    ),
+    true,
+  );
+}
 expect("the home image carries the tagline", homeCard().includes(`>${TAGLINE}</text>`), true);
 expect(
   "the home description has an example link",
