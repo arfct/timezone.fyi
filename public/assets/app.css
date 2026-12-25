@@ -81,7 +81,6 @@ code {
   letter-spacing: 0.01em;
   height: 36px;
   padding: 0 16px;
-  border-radius: 18px;
   display: inline-block;
 }
 .btn:hover,
@@ -129,7 +128,6 @@ a:focus-visible {
   font: 500 14px / 30px var(--font);
   height: 32px;
   padding: 0 12px;
-  border-radius: 16px;
 }
 
 /* Event and live pages */
@@ -390,7 +388,6 @@ a:focus-visible {
   margin: auto;
   padding: 24px;
   border: 0;
-  border-radius: 16px;
   background: var(--surface);
   color: var(--text-high);
   box-shadow:
@@ -491,7 +488,6 @@ a:focus-visible {
   padding: 12px 16px;
   border-left: 4px solid var(--error);
   background: var(--field);
-  border-radius: 4px;
 }
 .home h2 {
   font-size: 22px;
@@ -553,7 +549,6 @@ a:focus-visible {
   padding: 0 12px;
   border: 0;
   border-bottom: 1px solid var(--text-medium);
-  border-radius: 4px 4px 0 0;
   background: var(--field);
   color: var(--text-high);
 }
@@ -568,7 +563,6 @@ a:focus-visible {
   gap: 10px;
   padding: 14px 16px;
   border: 1px solid var(--divider);
-  border-radius: 12px;
 }
 .result .link {
   flex: 1 1 260px;
@@ -863,6 +857,9 @@ html.widget .hero,
 html.widget .strip {
   height: 100%;
 }
+html.widget .hero {
+  position: relative;
+}
 html.widget .strip {
   margin: 0;
   grid-template-rows: 100%;
@@ -905,4 +902,76 @@ html.w-accessoryRectangular .strip::after {
   padding: 0 10px;
   font-size: 13px;
   text-shadow: none;
+}
+
+/* The home page outside a widget: the 24 hours of sky fill the window behind
+   everything, from the top edge to the bottom, and stay put while the page
+   scrolls. The name, tagline and footer are black on the sky, which is daylight
+   in the middle of the window where they sit; the link format is a card in
+   front of it; "Make a link" is white. Last in the file because the widget
+   rules above style the same elements, and only one set applies. */
+html:not(.widget) .landing .strip {
+  position: fixed;
+  inset: 0;
+  /* Under everything else in .home, which is its stacking context */
+  z-index: -1;
+  margin: 0;
+  grid-template-rows: 100%;
+}
+html:not(.widget) .landing .home {
+  position: relative;
+  z-index: 1;
+}
+/* Above .home, whose sky covers the whole window */
+html:not(.widget) .landing .home-top {
+  position: relative;
+  z-index: 2;
+}
+html:not(.widget) .landing .home-top .btn.primary {
+  background: #ffffff;
+  color: #111111;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+}
+html:not(.widget) .landing .hero {
+  padding: clamp(24px, 8vh, 96px) 0 clamp(32px, 8vh, 80px);
+  text-align: center;
+}
+html:not(.widget) .landing .hero h1 {
+  position: static;
+  display: block;
+  font-family: var(--font);
+  color: #000000;
+  text-shadow: none;
+}
+html:not(.widget) .landing .lede {
+  margin: 12px auto 0;
+  color: #000000;
+  font-weight: 500;
+}
+html:not(.widget) .landing .guide {
+  background: var(--background);
+  padding: 8px 32px 28px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.28);
+}
+html:not(.widget) .landing .guide .error {
+  margin-top: 24px;
+}
+html:not(.widget) .landing .home .foot {
+  padding: 20px 8px 0;
+  justify-content: center;
+  gap: 4px 24px;
+  color: #000000;
+}
+@media (max-width: 640px) {
+  html:not(.widget) .landing .home {
+    padding: 0 12px 20px;
+  }
+  /* Two lines, so the tagline stays over the daylight hours */
+  html:not(.widget) .landing .lede {
+    max-width: 12em;
+    font-size: 17px;
+  }
+  html:not(.widget) .landing .guide {
+    padding: 4px 20px 20px;
+  }
 }
