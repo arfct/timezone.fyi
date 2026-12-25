@@ -49,7 +49,9 @@ Every link has two more addresses:
 
 ## Status
 
-This code is live at https://v2.timezone.fyi. timezone.fyi itself is still the earlier Netlify site, from its last build. Moving the domain over is one command, with its steps and rollback in section 17 of [the plan](docs/plans/2026-11-25-worker-refactor.md#17-moving-timezonefyi-over).
+- https://timezone.fyi is this code, as the Worker `timezone-fyi-production`.
+- https://v2.timezone.fyi is the same code as a separate Worker, for trying changes first.
+- https://v1.timezone.fyi is the site as it was before December 2026. It still runs on Netlify, and the Worker in `v1/` passes requests to it, so it lasts as long as the Netlify site does.
 
 ## Architecture
 
@@ -89,7 +91,8 @@ npm run dev        # wrangler dev, at http://localhost:8787
 npm test           # every test file
 npm run check      # Biome: lint and format
 npm run deploy     # to v2.timezone.fyi and workers.dev
-npm run deploy:production   # to timezone.fyi: read "Deployment" first
+npm run deploy:production   # to timezone.fyi
+npm run deploy:v1  # the v1.timezone.fyi proxy
 ```
 
 `npm run dev` needs the `og-svg` Worker for `card.png`: either run `wrangler dev` in a checkout of og-svg at the same time, or use `npx wrangler dev --remote`.
@@ -116,7 +119,7 @@ Times come from the IANA time zone database that the Workers runtime carries, re
 
 ## Deployment
 
-`npm run deploy` publishes to v2.timezone.fyi and workers.dev. `npm run deploy:production` publishes to timezone.fyi and www.timezone.fyi as a separate Worker, `timezone-fyi-production`. Its first run takes the domain from Netlify, so follow section 17 of [the plan](docs/plans/2026-11-25-worker-refactor.md#17-moving-timezonefyi-over). Nothing deploys on push.
+`npm run deploy` publishes to v2.timezone.fyi and workers.dev. `npm run deploy:production` publishes to timezone.fyi and www.timezone.fyi as a separate Worker, `timezone-fyi-production`. `npm run deploy:v1` publishes the proxy at v1.timezone.fyi. Nothing deploys on push. How the domain moved from Netlify, and how to move it back, is in section 17 of [the plan](docs/plans/2026-11-25-worker-refactor.md#17-moving-timezonefyi-over).
 
 An event name with characters outside the bundled Inter subset (会議, Встреча) makes the Worker fetch a font holding only those characters from Google Fonts when it draws `card.png` (`src/lib/label-fonts.js`). The request carries the characters, sorted and each once, and nothing else of the link.
 

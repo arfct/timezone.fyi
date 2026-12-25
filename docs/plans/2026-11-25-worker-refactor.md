@@ -586,6 +586,8 @@ Added 25 December 2026. `wrangler.jsonc` has two Workers: the top level is `time
 4. Check `https://timezone.fyi/`, `/10am,nyc,lon,tok` and its `card.png`, an `event.ics`, `/og?path=/10am,nyc,lon` (a redirect to `card.png`), and that `https://www.timezone.fyi/10am,nyc,lon` answers 301 to the same path on timezone.fyi.
 5. Paste a link into Slack, Discord and Messages. Previews those apps have already cached stay until they fetch again.
 
-**Rolling back:** remove both custom domains from `timezone-fyi-production` in the Cloudflare dashboard and restore the two records. This works while the Netlify site exists, so keep it until the new one has run without a rollback.
+**Rolling back:** remove both custom domains from `timezone-fyi-production` in the Cloudflare dashboard and restore the two records. This works while the Netlify site exists. The agents' Cloudflare token can't edit DNS records, so a person with dashboard access does this.
+
+**Version 1** stays at v1.timezone.fyi. The Worker `timezone-fyi-v1` (`v1/`) passes requests to `timezone-fyi.netlify.app`, so deleting the Netlify site ends it.
 
 What changes for existing links is in section 4. The one to know: an event named exactly a date word, such as `/fri/10am,pst`, becomes that date.

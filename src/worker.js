@@ -144,9 +144,14 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
     const url = new URL(request.url);
-    // www.timezone.fyi has always sent people to timezone.fyi
-    if (url.hostname.startsWith("www.")) {
-      url.hostname = url.hostname.slice(4);
+    // http links and www.timezone.fyi have always sent people to
+    // https://timezone.fyi. Cloudflare's header is what tells the two schemes
+    // apart: it's absent in local development, which has only http.
+    const insecure = request.headers.get("X-Forwarded-Proto") === "http";
+    const www = url.hostname.startsWith("www.");
+    if (insecure || www) {
+      url.protocol = "https:";
+      if (www) url.hostname = url.hostname.slice(4);
       return new Response(null, { status: 301, headers: { Location: url.href } });
     }
     const origin = url.origin;

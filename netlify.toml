@@ -3,6 +3,7 @@
 # functions are gone, so a build from this commit on would publish a broken
 # site. An ignore command that exits 0 tells Netlify to skip the build, and
 # the last published deploy keeps serving timezone.fyi until the domain moves
-# to the Worker. Delete this file with the Netlify site.
+# to the Worker. That deploy also serves
+# v1.timezone.fyi (v1/worker.js). Delete this file with the Netlify site.
 [build]
   ignore = "exit 0"
