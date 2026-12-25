@@ -206,11 +206,6 @@ a:focus-visible {
   grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
   grid-auto-rows: 1fr;
 }
-@media (min-width: 641px) and (max-width: 900px) {
-  .zones.many {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 .zone {
   container-type: inline-size;
   min-height: 190px;
@@ -904,6 +899,40 @@ html.w-accessoryRectangular .strip::after {
   text-shadow: none;
 }
 
+/* Event pages outside a widget, wider than a phone: the stripes wrap, and a
+   short last row's stripes share its width, as in the link preview, so five
+   zones leave no empty cell. Type is sized from a full row's stripe, so every
+   time on the page is the same size. */
+@media (min-width: 641px) {
+  html:not(.widget) .zones {
+    --across: var(--cols, 3);
+    --stripe: calc(100vw / var(--across));
+    display: flex;
+    flex-wrap: wrap;
+  }
+  html:not(.widget) .zone {
+    /* A pixel under its share, so rounding can't push a stripe to a new row */
+    flex: 1 0 calc(100% / var(--across) - 1px);
+  }
+  html:not(.widget) .zone .name {
+    font-size: clamp(15px, calc(var(--stripe) * 0.06), 26px);
+  }
+  html:not(.widget) .zone .time {
+    font-size: clamp(44px, calc(var(--stripe) * 0.24), 168px);
+  }
+  html:not(.widget) .zone.range .time {
+    font-size: clamp(30px, calc(var(--stripe) * 0.19), 128px);
+  }
+  html:not(.widget) .zone .note {
+    font-size: clamp(13px, calc(var(--stripe) * 0.044), 17px);
+  }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  html:not(.widget) .zones.many {
+    --across: 2;
+  }
+}
+
 /* The home page outside a widget: the 24 hours of sky fill the window behind
    everything, from the top edge to the bottom, and stay put while the page
    scrolls. The name, tagline and footer are black on the sky, which is daylight
@@ -965,6 +994,15 @@ html:not(.widget) .landing .home .foot {
 @media (max-width: 640px) {
   html:not(.widget) .landing .home {
     padding: 0 12px 20px;
+  }
+  /* 6am to 6pm only: the name is over half a phone's width, and across all 24
+     hours its ends would be black on the night */
+  html:not(.widget) .landing .strip {
+    grid-template-columns: repeat(12, 1fr);
+  }
+  html:not(.widget) .landing .strip i:nth-child(-n + 6),
+  html:not(.widget) .landing .strip i:nth-child(n + 19) {
+    display: none;
   }
   /* Two lines, so the tagline stays over the daylight hours */
   html:not(.widget) .landing .lede {
