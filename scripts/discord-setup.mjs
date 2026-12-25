@@ -7,6 +7,7 @@
 // Asks for the application's bot token and doesn't show or store it.
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
+import { Writable } from "node:stream";
 import { TZ_COMMAND } from "../src/lib/discord-command.js";
 
 const args = process.argv.slice(2);
@@ -18,14 +19,21 @@ if (!guild) {
 }
 const origin = production ? "https://timezone.fyi" : "https://v2.timezone.fyi";
 
-const readline = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+// readline echoes what's typed through this, so muting it hides the token
+let muted = false;
+const output = new Writable({
+  write(chunk, _encoding, done) {
+    if (!muted) process.stdout.write(chunk);
+    done();
+  },
+});
+const readline = createInterface({ input: process.stdin, output, terminal: true });
 
 async function askHidden(question) {
   process.stdout.write(question);
-  const write = readline._writeToOutput;
-  readline._writeToOutput = () => {};
+  muted = true;
   const answer = await readline.question("");
-  readline._writeToOutput = write;
+  muted = false;
   process.stdout.write("\n");
   return answer.trim();
 }
