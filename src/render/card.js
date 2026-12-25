@@ -12,9 +12,16 @@ const MAX_CELLS = 8;
 const INK_DARK = "#0d1117";
 const HEADER_FILL = "#121212"; // Quantum's dark background
 
-// Only characters the bundled Inter subset has: anything else would draw as an
-// empty box, so it's dropped.
-const drawable = (text) => [...String(text ?? "")].filter((c) => c in metrics[700]).join("");
+// Only characters a font is at hand for: the bundled Inter subset, or `extra`,
+// the widths of the characters fetched for this label (lib/label-fonts.js).
+// Anything else would draw as an empty box, so it's dropped.
+const drawable = (text, extra) =>
+  [...String(text ?? "")].filter((c) => c in metrics[700] || extra?.widths[c]).join("");
+
+// The characters of `text` the bundled Inter subset lacks, each once
+export const undrawable = (text) => [
+  ...new Set([...String(text ?? "")].filter((c) => !(c in metrics[700]))),
+];
 
 const xml = (text) =>
   String(text).replace(
@@ -38,9 +45,9 @@ export function diagonal(id, x, y, w, h, top, bottom) {
 }
 
 // Width of `text` in Inter at `weight` (500 or 700) and `size` px
-export function textWidth(text, weight, size) {
+export function textWidth(text, weight, size, extra) {
   let em = 0;
-  for (const c of text) em += metrics[weight][c] ?? 0.6;
+  for (const c of text) em += metrics[weight][c] ?? extra?.widths[c] ?? 0.6;
   return em * size;
 }
 
@@ -108,8 +115,8 @@ function fit(lines, w, h) {
 }
 
 // `shared` is the time, name and note sizes every cell in the row uses, so
-// the times line up across the image
-function cell(z, event, i, x, y, w, h, shared) {
+// the times line up across the image. `bottomRoom` is height kept clear of text.
+function cell(z, event, i, x, y, w, h, shared, bottomRoom = 0) {
   const sky = skyAt(z.minutes, z.sun);
   const ink = sky.dark ? "#ffffff" : INK_DARK;
   const lines = cellLines(z, event);
@@ -130,7 +137,7 @@ function cell(z, event, i, x, y, w, h, shared) {
     (rows.length - 1) * lineGap +
     gap * 0.92 +
     noteSize * CAP;
-  const nameBaseline = y + (h - block) / 2 + nameSize * CAP;
+  const nameBaseline = y + (h - bottomRoom - block) / 2 + nameSize * CAP;
   const timeBaseline = (k) => nameBaseline + gap + size * CAP + k * (size * CAP + lineGap);
   const noteBaseline = timeBaseline(rows.length - 1) + gap * 0.92 + noteSize * CAP;
   const cx = (x + w / 2).toFixed(1);
@@ -150,17 +157,18 @@ function cell(z, event, i, x, y, w, h, shared) {
 const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Shortens `text` with an ellipsis until it fits `max` px
-function truncate(text, weight, size, max) {
-  if (textWidth(text, weight, size) <= max) return text;
-  let t = text;
-  while (t.length > 1 && textWidth(`${t}…`, weight, size) > max) t = t.slice(0, -1);
-  return `${t.trimEnd()}…`;
+function truncate(text, weight, size, max, extra) {
+  if (textWidth(text, weight, size, extra) <= max) return text;
+  const t = [...text];
+  while (t.length > 1 && textWidth(`${t.join("")}…`, weight, size, extra) > max) t.pop();
+  return `${t.join("").trimEnd()}…`;
 }
 
-// in: a resolved event
+// in: a resolved event, and the fonts fetched for its label, if it needed any:
+//     { families, widths } from lib/label-fonts.js
 // out: an SVG document
-export function eventCard(event) {
-  const label = capitalise(drawable(event.label ?? "").trim());
+export function eventCard(event, extra) {
+  const label = capitalise(drawable(event.label ?? "", extra).trim());
   const dateLine = event.live ? "Live clock" : event.floating ? "" : event.dateText;
   const headerHeight = label ? (dateLine ? 172 : 128) : dateLine ? 92 : 0;
 
@@ -170,6 +178,10 @@ export function eventCard(event) {
   const rowCount = count <= 4 ? 1 : 2;
   const perRow = Math.ceil(count / rowCount);
   const rowHeight = (HEIGHT - headerHeight) / rowCount;
+
+  // With no header the site's name is in the bottom corner. In two rows the
+  // last row's text moves up to leave it room.
+  const markRoom = !headerHeight && rowCount === 2 ? 44 : 0;
 
   const parts = [];
   const place = (i) => {
@@ -198,6 +210,7 @@ export function eventCard(event) {
         w,
         rowHeight,
         shared,
+        row === rowCount - 1 ? markRoom : 0,
       ),
     );
   });
@@ -220,9 +233,10 @@ export function eventCard(event) {
     parts.push(`<g font-family="Inter" fill="#ffffff">`);
     if (label) {
       const size = 62;
-      const text = truncate(label, 700, size, WIDTH - pad * 3 - markWidth);
+      const text = truncate(label, 700, size, WIDTH - pad * 3 - markWidth, extra);
+      const families = ["Inter", ...(extra?.families ?? []).map((f) => `'${f}'`)].join(", ");
       parts.push(
-        `<text x="${pad}" y="${dateLine ? 84 : 86}" font-size="${size}" font-weight="700">${xml(text)}</text>`,
+        `<text x="${pad}" y="${dateLine ? 84 : 86}" font-family="${families}" font-size="${size}" font-weight="700">${xml(text)}</text>`,
       );
       if (dateLine) {
         parts.push(
