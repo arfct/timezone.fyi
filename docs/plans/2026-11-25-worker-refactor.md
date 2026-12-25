@@ -576,9 +576,9 @@ Not verified: the pages have not been drawn by Quicksilver itself, in the iOS si
 
 ## 17. Moving timezone.fyi over
 
-Added 25 December 2026. `wrangler.jsonc` has two Workers: the top level is `timezone-fyi-proto` at v2.timezone.fyi, and `production` is `timezone-fyi-production` at timezone.fyi and www.timezone.fyi. Section 10 proposed the name `timezone-fyi`, but a Worker deployed on 4 August 2026 already has it.
+Added 25 December 2026, and done that day at 19:38 UTC. `wrangler.jsonc` has two Workers: the top level is `timezone-fyi-proto` at v2.timezone.fyi, and `production` is `timezone-fyi-production` at timezone.fyi and www.timezone.fyi. Section 10 proposed the name `timezone-fyi`, but a Worker deployed on 4 August 2026 already has it.
 
-**The old DNS records have to go first.** Wrangler asks Cloudflare to replace them, but on 25 December 2026 Cloudflare refused: "Hostname 'timezone.fyi' already has externally managed DNS records" (code 100117). The token in use can't edit DNS. Between deleting the records and the deploy finishing, timezone.fyi doesn't resolve, so do them back to back.
+**The old DNS records have to go first.** Wrangler asks Cloudflare to replace them, but on 25 December 2026 Cloudflare refused: "Hostname 'timezone.fyi' already has externally managed DNS records" (code 100117). Between deleting the records and the deploy finishing, timezone.fyi doesn't resolve, so do them back to back.
 
 1. Check that `main` is green and that v2.timezone.fyi is running it.
 2. Note the records to restore. On 25 December 2026 `timezone.fyi` resolved to `75.2.60.5` and `www.timezone.fyi` was a CNAME to `timezone-fyi.netlify.app`.
@@ -586,7 +586,7 @@ Added 25 December 2026. `wrangler.jsonc` has two Workers: the top level is `time
 4. Check `https://timezone.fyi/`, `/10am,nyc,lon,tok` and its `card.png`, an `event.ics`, `/og?path=/10am,nyc,lon` (a redirect to `card.png`), and that `https://www.timezone.fyi/10am,nyc,lon` answers 301 to the same path on timezone.fyi.
 5. Paste a link into Slack, Discord and Messages. Previews those apps have already cached stay until they fetch again.
 
-**Rolling back:** remove both custom domains from `timezone-fyi-production` in the Cloudflare dashboard and restore the two records. This works while the Netlify site exists. The agents' Cloudflare token can't edit DNS records, so a person with dashboard access does this.
+**Rolling back:** remove both custom domains from `timezone-fyi-production` in the Cloudflare dashboard and restore the two records. This works while the Netlify site exists. The `magritte-deploy` token has been able to edit DNS on this zone since that day.
 
 **Version 1** stays at v1.timezone.fyi. The Worker `timezone-fyi-v1` (`v1/`) passes requests to `timezone-fyi.netlify.app`, so deleting the Netlify site ends it.
 
