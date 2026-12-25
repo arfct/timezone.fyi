@@ -1,0 +1,10 @@
+{
+  // v1.timezone.fyi, a proxy to the old Netlify site (`npm run deploy:v1`)
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "timezone-fyi-v1",
+  "account_id": "c0912e10eadeaa117b0067ab29b55da6",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-03",
+  "workers_dev": false,
+  "routes": [{ "pattern": "v1.timezone.fyi", "custom_domain": true }]
+}
