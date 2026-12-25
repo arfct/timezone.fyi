@@ -9,6 +9,7 @@
     "deploy:production": "wrangler deploy --env production",
     "check": "biome check",
     "test": "node test/run.js",
+    "discord:setup": "node scripts/discord-setup.mjs",
     "build:airports": "node scripts/build-airport-map.mjs"
   },
   "engines": {

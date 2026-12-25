@@ -4,6 +4,7 @@
 // and never reach this code.
 
 import displayP3 from "./color/DisplayP3-v4.icc";
+import { handleDiscord } from "./discord.js";
 import interBold from "./fonts/Inter-Bold.subset.ttf";
 import interMedium from "./fonts/Inter-Medium.subset.ttf";
 import { zoneCoordsOf } from "./lib/coords.js";
@@ -140,6 +141,14 @@ function runtimeReport() {
 
 export default {
   async fetch(request, env, ctx) {
+    // The one address that takes a POST: Discord's /tz command
+    const { origin: host, pathname } = new URL(request.url);
+    if (request.method === "POST" && pathname === "/_/discord")
+      return handleDiscord(request, env, ctx, host, (event) => {
+        const stamp = cardStamp(event);
+        const card = `${host}${event.path}/card.png${stamp && `?${stamp}`}`;
+        return this.fetch(new Request(card), env, ctx);
+      });
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
