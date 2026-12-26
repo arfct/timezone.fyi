@@ -11,6 +11,8 @@
   --field: rgba(0, 0, 0, 0.04);
   --primary: oklch(0.546 0.245 262.881); /* blue-600 */
   --primary-fill: oklch(0.546 0.245 262.881);
+  --revision-accent: var(--primary-fill); /* the feedback sheet */
+  --revision-on-accent: #ffffff;
   --scrim: rgba(0, 0, 0, 0.32);
   --error: #b00020;
   --ink: #0d1117;
