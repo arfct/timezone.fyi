@@ -2,7 +2,7 @@
 // it at /_/discord, and adds /tz to one server. Safe to run again, and needed
 // again when TZ_COMMAND changes. See "Discord" in the README.
 //
-//   npm run discord:setup -- <server id> [--production]
+//   npm run discord:setup -- <server id> [--v2]
 //
 // Asks for the application's bot token and doesn't show or store it.
 import { spawnSync } from "node:child_process";
@@ -11,10 +11,10 @@ import { Writable } from "node:stream";
 import { TZ_COMMAND } from "../src/lib/discord-command.js";
 
 const args = process.argv.slice(2);
-const production = args.includes("--production");
+const production = !args.includes("--v2");
 const guild = args.find((arg) => /^\d{15,}$/.test(arg));
 if (!guild) {
-  console.error("Usage: npm run discord:setup -- <server id> [--production]");
+  console.error("Usage: npm run discord:setup -- <server id> [--v2]");
   process.exit(1);
 }
 const origin = production ? "https://timezone.fyi" : "https://v2.timezone.fyi";

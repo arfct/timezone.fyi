@@ -127,12 +127,13 @@ An event name with characters outside the bundled Inter subset (会議, Встр
 `/tz` in Discord answers with a link and its card as an attached image:
 
 ```
-/tz time:10am nyc lon tok
-/tz time:fri 2-3pm sf nyc name:Team sync
-/tz time:nyc lon              a live clock, drawn at the current minute
+/tz time:10am zones:nyc lon tok
+/tz time:2-3pm zones:sf nyc day:fri name:Team sync
+/tz time:10am zones:nyc lon day:mon repeat:weekly
+/tz time:now zones:nyc lon              a live clock, drawn at the current minute
 ```
 
-The day, or a repeat such as `weekly` or `every mon`, goes before the time and the zones go after it. A time with no day is today in the first zone, and the link names that day. A mistake is answered only to the person who made it.
+`time` and `zones` are required. A time with no day is today in the first zone, and the link names that day. A mistake is answered only to the person who made it.
 
 Discord posts each command to `/_/discord` on this Worker (`src/discord.js`), signed with the application's key. There is no bot process, and the application can't read messages. `src/lib/discord-command.js` turns the typed text into a link.
 
@@ -142,7 +143,7 @@ To connect an application to a server:
 2. On its Bot page, choose Reset Token and copy the token.
 3. Run `npm run discord:setup -- <server id>` with a wrangler that can reach the Artifact account. It asks for the token, stores the public key as the Worker's `DISCORD_PUBLIC_KEY` secret, sets the endpoint, gives the link that adds the application to the server, and registers `/tz` there.
 
-Add `--production` to use timezone.fyi in place of v2.timezone.fyi. Run it again after changing `TZ_COMMAND`. Until the secret is set, `/_/discord` answers 404.
+Add `--v2` to use v2.timezone.fyi in place of timezone.fyi. Run it again after changing `TZ_COMMAND`. Until the secret is set, `/_/discord` answers 404.
 
 ## Catalogue
 
