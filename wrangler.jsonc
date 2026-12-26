@@ -26,9 +26,8 @@
   // fetch: one Worker can't fetch another on workers.dev (error 1042).
   "services": [{ "binding": "RENDER", "service": "og-svg" }],
   "env": {
-    // Deploying this moves timezone.fyi and www.timezone.fyi here from Netlify:
-    // outside a terminal, wrangler replaces the DNS records in the way without
-    // asking. Steps and rollback: section 17 of
+    // Cloudflare refuses these domains while other DNS records hold the names.
+    // Steps and rollback: section 17 of
     // docs/plans/2026-11-25-worker-refactor.md.
     // Not named "timezone-fyi": a Worker from August 2026 has that name.
     "production": {
