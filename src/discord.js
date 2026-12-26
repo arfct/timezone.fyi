@@ -1,8 +1,8 @@
-// Discord sends each use of /tz here (POST /_/discord) and takes the answer
+// Discord sends each use of /tz or /time here (POST /_/discord) and takes the answer
 // from the response. The card can take longer to draw than the 3 seconds
 // Discord waits, so the response says one is coming, and the card is attached
 // to it afterwards.
-import { commandPath } from "./lib/discord-command.js";
+import { COMMANDS, commandPath } from "./lib/discord-command.js";
 import { resolveEvent } from "./lib/event.js";
 import { parsePath } from "./lib/parse-path.js";
 
@@ -105,7 +105,7 @@ export async function handleDiscord(request, env, ctx, origin, getCard) {
 
   const interaction = JSON.parse(body);
   if (interaction.type === PING) return Response.json({ type: PING });
-  if (interaction.type !== COMMAND || interaction.data?.name !== "tz")
+  if (interaction.type !== COMMAND || !COMMANDS.some(({ name }) => name === interaction.data?.name))
     return privately("This command isn't one timezone.fyi knows.");
 
   const options = Object.fromEntries(

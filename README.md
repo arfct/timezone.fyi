@@ -56,9 +56,9 @@ This code is live at https://v2.timezone.fyi. timezone.fyi itself is still the e
 ```
 src/
   worker.js        → the Worker: reads the path, answers with the page, card.png or event.ics
-  discord.js       → answers Discord's /tz command
+  discord.js       → answers Discord's /tz and /time commands
   lib/
-    discord-command.js → the /tz command, and its text as a link
+    discord-command.js → the /tz and /time commands, and their text as a link
     parse-path.js  → splits a path into label, repeat, date, time and zones
     parse-time.js  → reads the time or range (10pm-1am, 1-2pm, 22:30, 10am+45m)
     zone-lookup.js → turns zone codes into offsets or IANA zones (abbreviations, aliases, airports)
@@ -133,7 +133,7 @@ An event name with characters outside the bundled Inter subset (会議, Встр
 /tz time:now zones:nyc lon              a live clock, drawn at the current minute
 ```
 
-`time` and `zones` are required. A time with no day is today in the first zone, and the link names that day. A mistake is answered only to the person who made it.
+`/time` is the same command under a second name. `time` and `zones` are required. A time with no day is today in the first zone, and the link names that day. A mistake is answered only to the person who made it.
 
 Discord posts each command to `/_/discord` on this Worker (`src/discord.js`), signed with the application's key. There is no bot process, and the application can't read messages. `src/lib/discord-command.js` turns the typed text into a link.
 
@@ -141,9 +141,9 @@ To connect an application to a server:
 
 1. Create an application at https://discord.com/developers/applications. Don't reuse one that runs a bot: pointing it here stops that bot's own commands.
 2. On its Bot page, choose Reset Token and copy the token.
-3. Run `npm run discord:setup -- <server id>` with a wrangler that can reach the Artifact account. It asks for the token, stores the public key as the Worker's `DISCORD_PUBLIC_KEY` secret, sets the endpoint, gives the link that adds the application to the server, and registers `/tz` there.
+3. Run `npm run discord:setup -- <server id>` with a wrangler that can reach the Artifact account. It asks for the token, stores the public key as the Worker's `DISCORD_PUBLIC_KEY` secret, sets the endpoint, gives the link that adds the application to the server, and registers `/tz` and `/time` there.
 
-Add `--v2` to use v2.timezone.fyi in place of timezone.fyi. Run it again after changing `TZ_COMMAND`. Until the secret is set, `/_/discord` answers 404.
+Add `--v2` to use v2.timezone.fyi in place of timezone.fyi. Run it again after changing `COMMANDS`. Until the secret is set, `/_/discord` answers 404.
 
 ## Catalogue
 
