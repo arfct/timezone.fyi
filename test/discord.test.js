@@ -3,7 +3,7 @@
  * Discord's API replaced.
  */
 import { handleDiscord } from "../src/discord.js";
-import { commandPath } from "../src/lib/discord-command.js";
+import { commandPath, TZ_COMMAND } from "../src/lib/discord-command.js";
 import { expect, section } from "./harness.js";
 
 section("what's typed after /tz");
@@ -44,6 +44,60 @@ expect("no zone", path("10am").startsWith("error: Add a time zone"), true);
 expect("zones before the time", path("nyc 10am lon").startsWith('error: "nyc" isn\'t a day'), true);
 expect("a name that is a day", path("10am nyc", "Friday").startsWith("error:"), true);
 expect("nothing", path("  ").startsWith("error: Type a time"), true);
+
+section("each part in its own option");
+const filled = (options) => {
+  const read = commandPath(options);
+  return read.path ? decodeURIComponent(read.path) : `error: ${read.error}`;
+};
+for (const [options, expected] of [
+  [{ time: "10am", zones: "nyc lon tok" }, "/10am,nyc,lon,tok"],
+  [{ time: "10 am", zones: "nyc, lon" }, "/10am,nyc,lon"],
+  [
+    { time: "2 - 3pm", zones: "sf nyc", day: "fri", name: "Team sync" },
+    "/Team-sync/fri/2-3pm,sf,nyc",
+  ],
+  [{ time: "22", zones: "lon", day: "3 dec" }, "/3dec/22,lon"],
+  [{ time: "10am", zones: "nyc", day: "dec 3" }, "/dec3/10am,nyc"],
+  [{ time: "10am", zones: "nyc", day: "2027-01-05" }, "/2027-01-05/10am,nyc"],
+  [{ time: "10am", zones: "nyc", day: "fri", repeat: "weekly" }, "/weekly/fri/10am,nyc"],
+  [{ time: "10am", zones: "sat nyc" }, "/10am,sat,nyc"],
+  [{ time: "now", zones: "nyc lon" }, "/now,nyc,lon"],
+  [{ time: "fri 10am", zones: "nyc" }, "/fri/10am,nyc"],
+])
+  expect(JSON.stringify(options), filled(options), expected);
+expect(
+  "a time that isn't one",
+  filled({ time: "noonish", zones: "nyc" }).startsWith('error: "noonish" isn\'t a time'),
+  true,
+);
+expect(
+  "a day that isn't one",
+  filled({ time: "10am", zones: "nyc", day: "someday" }).startsWith(
+    'error: "someday" isn\'t a day',
+  ),
+  true,
+);
+expect(
+  "two days",
+  filled({ time: "fri 10am", zones: "nyc", day: "mon" }).startsWith("error:"),
+  true,
+);
+
+expect(
+  "now on a day",
+  filled({ time: "now", zones: "nyc", day: "fri" }).startsWith("error: now shows"),
+  true,
+);
+
+section("the command Discord is given");
+const required = TZ_COMMAND.options.map((option) => Boolean(option.required));
+expect("required options first", required.join(), [...required].sort((a, b) => b - a).join());
+expect(
+  "descriptions within 100 characters",
+  TZ_COMMAND.options.every(({ description }) => description.length <= 100),
+  true,
+);
 
 section("the endpoint");
 const keys = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
@@ -116,6 +170,14 @@ expect(
 expect("the image", hex(await sent.form.get("files[0]").arrayBuffer()), hex(png));
 expect("described", payload.attachments[0].description, "10am NYC · 3pm LON");
 expect("pings nobody", JSON.stringify(payload.allowed_mentions), '{"parse":[]}');
+
+const options = { time: "10am", zones: "nyc lon", day: "2027-01-05", name: "Sync" };
+await post({
+  ...tz(""),
+  data: { name: "tz", options: Object.entries(options).map(([name, value]) => ({ name, value })) },
+});
+await waiting;
+expect("separate options draw the same event", cardFor, "/Sync/2027-01-05/10am,nyc,lon");
 
 await post(tz("10am nyc"));
 await waiting;
