@@ -1,6 +1,6 @@
 // Connects a Discord application to the Worker: stores its public key, points
-// it at /_/discord, and adds /tz to one server. Safe to run again, and needed
-// again when TZ_COMMAND changes. See "Discord" in the README.
+// it at /_/discord, and adds /tz and /time to one server. Safe to run again, and needed
+// again when COMMANDS changes. See "Discord" in the README.
 //
 //   npm run discord:setup -- <server id> [--v2]
 //
@@ -8,7 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
-import { TZ_COMMAND } from "../src/lib/discord-command.js";
+import { COMMANDS } from "../src/lib/discord-command.js";
 
 const args = process.argv.slice(2);
 const production = !args.includes("--v2");
@@ -89,8 +89,10 @@ try {
   );
   await readline.question("Press Return once it's added. ");
 
-  await discord("POST", `/applications/${app.id}/guilds/${guild}/commands`, TZ_COMMAND);
-  console.log("/tz is ready.");
+  for (const command of COMMANDS) {
+    await discord("POST", `/applications/${app.id}/guilds/${guild}/commands`, command);
+    console.log(`/${command.name} is ready.`);
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

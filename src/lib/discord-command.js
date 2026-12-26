@@ -1,12 +1,11 @@
-// Discord's /tz command: its definition, and what someone filled in as a
+// Discord's /tz command, also called /time: its definition, and what someone filled in as a
 // link's path. time "10am" and zones "nyc lon" → "/10am,nyc,lon".
 import { readDate, readRecurrence } from "./parse-path.js";
 
 const STRING = 3;
 
 // Sent to Discord by scripts/discord-setup.mjs. Run it again after a change.
-export const TZ_COMMAND = {
-  name: "tz",
+const COMMAND = {
   type: 1,
   description: "Show a time in several time zones, as a timezone.fyi card",
   // Discord wants the required ones first
@@ -48,6 +47,9 @@ export const TZ_COMMAND = {
     },
   ],
 };
+
+// Discord has no aliases, so each name is a command of its own
+export const COMMANDS = ["tz", "time"].map((name) => ({ name, ...COMMAND }));
 
 const MONTH_DAY =
   /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)([a-z]*)\s+(\d{1,2})(?=[\s,]|$)/gi;

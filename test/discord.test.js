@@ -3,7 +3,7 @@
  * Discord's API replaced.
  */
 import { handleDiscord } from "../src/discord.js";
-import { commandPath, TZ_COMMAND } from "../src/lib/discord-command.js";
+import { COMMANDS, commandPath } from "../src/lib/discord-command.js";
 import { expect, section } from "./harness.js";
 
 section("what's typed after /tz");
@@ -91,11 +91,13 @@ expect(
 );
 
 section("the command Discord is given");
-const required = TZ_COMMAND.options.map((option) => Boolean(option.required));
+expect("both names", COMMANDS.map(({ name }) => name).join(), "tz,time");
+const [{ options: given }] = COMMANDS;
+const required = given.map((option) => Boolean(option.required));
 expect("required options first", required.join(), [...required].sort((a, b) => b - a).join());
 expect(
   "descriptions within 100 characters",
-  TZ_COMMAND.options.every(({ description }) => description.length <= 100),
+  given.every(({ description }) => description.length <= 100),
   true,
 );
 
@@ -178,6 +180,15 @@ await post({
 });
 await waiting;
 expect("separate options draw the same event", cardFor, "/Sync/2027-01-05/10am,nyc,lon");
+
+cardFor = undefined;
+const asTime = tz("2027-01-05 10am nyc lon", "Sync");
+asTime.data.name = "time";
+await post(asTime);
+await waiting;
+expect("/time draws it too", cardFor, "/Sync/2027-01-05/10am,nyc,lon");
+const unknown = { ...asTime, data: { ...asTime.data, name: "other" } };
+expect("another command is refused", (await (await post(unknown)).json()).type, 4);
 
 await post(tz("10am nyc"));
 await waiting;
