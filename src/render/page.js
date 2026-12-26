@@ -301,7 +301,7 @@ ${examples}
 <dt>Names</dt><dd><code>/team-sync/10am,nyc,lon</code> is titled Team sync.</dd>
 </dl>
 </section>
-<footer class="foot"><a href="https://artifact.com">Artifact</a><a href="https://github.com/arfct/timezone.fyi">Source</a></footer>
+<footer class="foot"><a href="https://artifact.com">Artifact</a><a href="https://github.com/arfct/timezone.fyi">Source</a><button type="button" id="feedback">Feedback</button></footer>
 </main>`;
   return document({
     title: error ? `Couldn't read the link · ${SITE}` : `${SITE}: ${TAGLINE}`,
@@ -313,5 +313,6 @@ ${examples}
     // Mid-morning sky until app.js matches each button to its nearest stripe
     bodyStyle: skyStyle(skyAt(9 * 60)),
     body,
+    extraHead: `\n<script async src="https://feedback.artifact.com/v1/embed.js" data-trigger="#feedback"></script>`,
   });
 }

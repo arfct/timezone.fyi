@@ -26,7 +26,10 @@ const WEEK = 604800;
 
 const SECURITY = {
   "Content-Security-Policy":
-    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+    // feedback.artifact.com is the feedback sheet on the home page. Its screenshot reads the
+    // page's own files, and draws from blob: and data: URLs.
+    "default-src 'none'; script-src 'self' https://feedback.artifact.com; style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://feedback.artifact.com; " +
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",

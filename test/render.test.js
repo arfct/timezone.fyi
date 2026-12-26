@@ -83,7 +83,8 @@ const offsite = (text) =>
     .filter((u) => /^(https?:)?\/\//.test(u) && !u.startsWith(ORIGIN))
     .join(" ");
 expect("event page", offsite(html), "");
-expect("home page", offsite(homePage(ORIGIN)), "");
+// The feedback sheet's script is the one exception, and only on the home page
+expect("home page", offsite(homePage(ORIGIN)), "https://feedback.artifact.com/v1/embed.js");
 const css = readFileSync(new URL("../public/assets/app.css", import.meta.url), "utf8");
 expect("stylesheet has no url() or @import", /url\(|@import/.test(css), false);
 
